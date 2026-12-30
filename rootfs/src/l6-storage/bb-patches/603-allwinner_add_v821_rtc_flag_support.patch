@@ -1,0 +1,41 @@
+--- a/init/halt.c
++++ b/init/halt.c
+@@ -98,6 +98,7 @@
+ #define LOGE(...) fprintf(stderr, "E:" __VA_ARGS__)
+ static const char *RTC_SYSFS_FLAG = "/sys/devices/platform/soc/rtc/flag";
+ static const char *RTC_SYSFS_FLAG_V2 = "/sys/devices/platform/soc@3000000/7090000.rtc/flag";
++static const char *RTC_SYSFS_FLAG_V821 = "/sys/devices/platform/soc@2002000/4a000c00.rtc/flag";
+ 
+ /* force the next boot to recovery/efex */
+ static int write_rtc_flag(const char *reason)
+@@ -110,14 +111,25 @@ static int write_rtc_flag(const char *reason)
+ 	if(ret == -1)
+ 	{
+ 		ret = access(RTC_SYSFS_FLAG_V2, F_OK); //mode:F_OK
++
+ 		if(ret == -1)
+ 		{
+-			LOGE("can not access %s\n", RTC_SYSFS_FLAG);
+-			LOGE("can not access %s\n", RTC_SYSFS_FLAG_V2);
+-			return 0;
+-		}
++			ret = access(RTC_SYSFS_FLAG_V821, F_OK); //mode:F_OK
++
++			if(ret == -1)
++			{
++				LOGE("can not access %s\n", RTC_SYSFS_FLAG);
++				LOGE("can not access %s\n", RTC_SYSFS_FLAG_V2);
++				LOGE("can not access %s\n", RTC_SYSFS_FLAG_V821);
++				return 0;
++			}
+ 
+-		f = fopen(RTC_SYSFS_FLAG_V2, "wb");
++			f = fopen(RTC_SYSFS_FLAG_V821, "wb");
++		}
++		else
++		{
++			f = fopen(RTC_SYSFS_FLAG_V2, "wb");
++		}
+ 	}
+ 	else
+ 	{

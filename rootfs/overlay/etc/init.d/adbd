@@ -1,0 +1,49 @@
+#!/bin/sh
+# Adapted from the Tina adbd init script.
+# Copyright (C) 2006-2011 OpenWrt.org
+SERIALNUMBER="20080411"
+get_serialnumber() {
+	str=`cat /proc/cmdline |tr ' ' '\n' | grep 'androidboot.serialno' | awk -F "=" '{print $2}'`
+	[ -z $str ] || SERIALNUMBER=$str
+}
+
+start_service() {
+	[ -e /bin/setusbconfig ] && {
+		/bin/setusbconfig adb
+	}
+	[ -d /sys/kernel/config/usb_gadget ] || {
+		mount -t configfs none /sys/kernel/config
+		mkdir /sys/kernel/config/usb_gadget/g1
+		echo "0x18d1" > /sys/kernel/config/usb_gadget/g1/idVendor
+		echo "0xD002" > /sys/kernel/config/usb_gadget/g1/idProduct
+		mkdir /sys/kernel/config/usb_gadget/g1/strings/0x409
+		echo "Allwinner" > /sys/kernel/config/usb_gadget/g1/strings/0x409/manufacturer
+		echo "Tina" > /sys/kernel/config/usb_gadget/g1/strings/0x409/product
+	}
+	[ -d /sys/kernel/config/usb_gadget/g1/configs/c.1 ] || {
+		mkdir /sys/kernel/config/usb_gadget/g1/configs/c.1
+		echo 0xc0 > /sys/kernel/config/usb_gadget/g1/configs/c.1/bmAttributes
+		echo 500 > /sys/kernel/config/usb_gadget/g1/configs/c.1/MaxPower
+		mkdir /sys/kernel/config/usb_gadget/g1/configs/c.1/strings/0x409
+	}
+	[ -d /sys/kernel/config/usb_gadget/g1/functions/ffs.adb ] || {
+		mkdir /sys/kernel/config/usb_gadget/g1/functions/ffs.adb
+	}
+	[ -e /sys/kernel/config/usb_gadget/g1/configs/c.1/ffs.adb ] || {
+		ln -s /sys/kernel/config/usb_gadget/g1/functions/ffs.adb/ /sys/kernel/config/usb_gadget/g1/configs/c.1/ffs.adb
+	}
+	[ -d /dev/usb-ffs/adb ] || {
+		mkdir /dev/usb-ffs
+		mkdir /dev/usb-ffs/adb
+		mount -o uid=2000,gid=2000 -t functionfs adb /dev/usb-ffs/adb/
+	}
+	get_serialnumber
+	echo $SERIALNUMBER > /sys/kernel/config/usb_gadget/g1/strings/0x409/serialnumber
+    exec /bin/adbd -D >/dev/null
+}
+case "$1" in
+    start|boot) start_service ;;
+    stop|shutdown) killall adbd 2>/dev/null || : ;;
+    restart) "$0" stop && "$0" start ;;
+    *) echo "Usage: $0 start|stop|restart" >&2; exit 1 ;;
+esac

@@ -1,0 +1,14 @@
+#!/bin/sh
+
+remount_readonly() {
+	grep -q ' /overlay ' /proc/mounts && \
+		mount -o noatime,remount,ro /overlay >/dev/null 2>&1 || true
+	grep -q ' /mnt/UDISK ' /proc/mounts && \
+		mount -o remount,ro /mnt/UDISK >/dev/null 2>&1 || true
+	mount -o remount,ro / >/dev/null 2>&1 || true
+}
+
+# Give background writers a chance to exit before the final remount/umount.
+sync
+remount_readonly
+sync

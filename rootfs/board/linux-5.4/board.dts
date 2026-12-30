@@ -1,0 +1,810 @@
+/*
+ * Allwinner Technology CO., Ltd.
+ */
+
+/dts-v1/;
+
+#include "sun8iw20p1.dtsi"
+
+/{
+	board = "t113_i", "t113_i-l6pro";
+	model = "sun8iw20";
+	compatible = "allwinner,t113_i", "arm,sun8iw20p1";
+	
+	reg_vdd_cpu: vdd-cpu {
+		compatible = "sunxi-pwm-regulator";
+		pwms = <&pwm 7 5000 1>;
+		regulator-name = "vdd_cpu";
+		regulator-min-microvolt = <800000>;
+		regulator-max-microvolt = <1150000>;
+		regulator-settling-time-us = <4000>;
+		regulator-always-on;
+		regulator-boot-on;
+		status = "okay";
+	};
+
+	reg_usb0_vbus: usb0-vbus {
+		compatible = "regulator-fixed";
+		regulator-name = "usb0-vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		regulator-enable-ramp-delay = <1000>;
+		gpio = <&pio PB 12 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+	};
+
+	awlink0: awlink@0x0 {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		compatible = "allwinner,sun8i-awlink";
+		device_type = "awlink0";
+		id = <0>;
+		status = "disabled";
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+		status = "okay";
+		button_power{
+				label = "POWER";
+				gpios = <&pio PG 11 (GPIO_ACTIVE_LOW | GPIO_PULL_UP) >;
+				linux,code = <116>;
+				debounce-interval = <10>;
+		};
+
+		button_back{
+				label = "BACK";
+				gpios = <&pio PD 4 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+				linux,code = <158>;
+				debounce-interval = <10>;
+		};
+
+		button_hint{
+				label = "HINT";
+				gpios = <&pio PD 5 GPIO_ACTIVE_LOW>;
+				linux,code = <128>;
+				debounce-interval = <10>;
+		};
+
+		button_down{
+				label = "DOWN";
+				gpios = <&pio PD 6 GPIO_ACTIVE_LOW>;
+				linux,code = <108>;
+				debounce-interval = <10>;
+		};
+
+		button_play{
+				label = "PLAY_PAUSE";
+				gpios = <&pio PD 7 GPIO_ACTIVE_LOW>;
+				linux,code = <207>;
+				debounce-interval = <10>;
+		};
+
+		button_ok{
+				label = "OK";
+				gpios = <&pio PD 8 GPIO_ACTIVE_LOW>;
+				linux,code = <352>;
+				debounce-interval = <10>;
+		};
+
+		button_up{
+				label = "UP";
+				gpios = <&pio PD 9 GPIO_ACTIVE_LOW  >;
+				linux,code = <103>;
+				debounce-interval = <10>;
+		};
+	};
+
+	// 开机维持上电
+	leds{
+		compatible = "gpio-leds";
+		led0 {
+			label = "boot";
+			gpios = <&pio PG 12 GPIO_ACTIVE_HIGH>;
+			default-state = "on";
+		};
+	};
+};
+
+&cpu0 {
+	cpu-supply = <&reg_vdd_cpu>;
+};
+
+&pio {
+	input-debounce = <0 0 0 0 0 1>;
+	sdc0_pins_a: sdc0@0 {
+		allwinner,pins = "PF0", "PF1", "PF2",
+				 "PF3", "PF4", "PF5";
+		allwinner,function = "sdc0";
+		allwinner,muxsel = <2>;
+		allwinner,drive = <3>;
+		allwinner,pull = <1>;
+		pins = "PF0", "PF1", "PF2",
+		       "PF3", "PF4", "PF5";
+		function = "sdc0";
+		drive-strength = <30>;
+		bias-pull-up;
+		power-source = <3300>;
+	};
+
+	sdc0_pins_b: sdc0@1 {
+		pins = "PF0", "PF1", "PF2",
+		       "PF3", "PF4", "PF5";
+		function = "sdc0";
+		drive-strength = <30>;
+		bias-pull-up;
+		power-source = <1800>;
+	};
+
+	sdc0_pins_c: sdc0@2 {
+		pins = "PF0", "PF1", "PF2",
+			"PF3", "PF4", "PF5";
+		function = "gpio_in";
+	};
+
+	/* TODO: add jtag pin */
+	sdc0_pins_d: sdc0@3 {
+		pins = "PF2", "PF4";
+		function = "uart0";
+		drive-strength = <10>;
+		bias-pull-up;
+	};
+
+	sdc0_pins_e: sdc0@4 {
+		pins = "PF0", "PF1", "PF3",
+			"PF5";
+		function = "jtag";
+		drive-strength = <10>;
+		bias-pull-up;
+	};
+
+
+	sdc1_pins_a: sdc1@0 {
+		pins = "PG0", "PG1", "PG2",
+		       "PG3", "PG4", "PG5";
+		function = "sdc1";
+		drive-strength = <30>;
+		bias-pull-up;
+	};
+
+	sdc1_pins_b: sdc1@1 {
+		pins = "PG0", "PG1", "PG2",
+		       "PG3", "PG4", "PG5";
+			function = "sdc1";
+	};
+
+	sdc2_pins_a: sdc2@0 {
+		allwinner,pins = "PC2", "PC3", "PC4",
+				 "PC5", "PC6", "PC7";
+		allwinner,function = "sdc2";
+		allwinner,muxsel = <3>;
+		allwinner,drive = <3>;
+		allwinner,pull = <1>;
+		pins = "PC2", "PC3", "PC4",
+			"PC5", "PC6", "PC7";
+		function = "sdc2";
+		drive-strength = <30>;
+		bias-pull-up;
+	};
+
+	sdc2_pins_b: sdc2@1 {
+		pins = "PC2", "PC3", "PC4",
+		       "PC5", "PC6", "PC7";
+		function = "gpio_in";
+	};
+
+	wlan_pins_a:wlan@0 {
+		pins = "PG16";
+		function = "clk_fanout2";
+	};
+
+	uart0_pins_a: uart0_pins@0 {  /* For EVB1 board */
+		pins = "PG17", "PG18";
+		function = "uart0";
+		drive-strength = <10>;
+		bias-pull-up;
+	};
+
+	uart0_pins_b: uart0_pins@1 {  /* For EVB1 board */
+		pins = "PG17", "PG18";
+		function = "gpio_in";
+	};
+
+	twi0_pins_a: twi0@0 {
+		pins = "PB2", "PB3";
+		function = "twi0";
+		drive-strength = <10>;
+	};
+
+	twi0_pins_b: twi0@1 {
+		pins = "PB2", "PB3";
+		function = "gpio_in";
+	};
+
+	s_cir0_pins_a: s_cir0@0 {
+		pins = "PB1";
+		function = "ir";
+		drive-strength = <10>;
+		bias-pull-up;
+	};
+
+	s_cir0_pins_b: s_cir0@1 {
+		pins = "PB1";
+		function = "gpio_in";
+	};
+
+	ir1_pins_a: ir1@0 {
+		pins = "PB0";
+		function = "ir";
+		drive-strength = <10>;
+		bias-pull-up;
+	};
+
+	ir1_pins_b: ir1@1 {
+		pins = "PB0";
+		function = "gpio_in";
+	};
+
+
+	dmic_pins_a: dmic@0 {
+		/* DMIC_PIN: CLK, DATA0, DATA1, DATA2, DATA3*/
+		pins = "PB12", "PB11", "PB10", "PE14", "PB8";
+		function = "dmic";
+		drive-strength = <20>;
+		bias-disable;
+	};
+
+	dmic_pins_b: dmic@1 {
+		pins = "PB12", "PB11", "PB10", "PE14", "PB8";
+		allwinner,function = "io_disabled";
+		drive-strength = <20>;
+		bias-disable;
+	};
+
+
+	owa_pins_a: owa@0 {
+		/* SPDIF_PIN: SPDIF_OUT */
+		pins = "PG18";
+		function = "spdif";
+		drive-strength = <20>;
+		bias-disable;
+	};
+
+	owa_pins_b: owa_sleep@0 {
+		pins = "PG18";
+		function = "io_disabled";
+		drive-strength = <20>;
+		bias-disable;
+	};
+	gmac0_pins_a: gmac@0 {
+		//allwinner,pins = "PE0", "PE1", "PE2", "PE3", "PE4",
+		//		 "PE5", "PE6", "PE7","PE8", "PE9";
+		allwinner,function = "gmac0";
+		allwinner,muxsel = <8>;
+		allwinner,drive = <1>;
+		allwinner,pull = <0>;
+	};
+
+	gmac0_pins_b: gmac@1 {
+		//allwinner,pins = "PE0", "PE1", "PE2", "PE3", "PE4",
+		//		 "PE5", "PE6", "PE7","PE8", "PE9";
+		allwinner,function = "gpio_in";
+		allwinner,muxsel = <0>;
+		allwinner,drive = <1>;
+		allwinner,pull = <0>;
+	};
+
+	spi0_pins_a: spi0@0 {
+		pins = "PC2", "PC4", "PC5","PC7", "PC6"; /*clk mosi miso hold wp*/
+		function = "spi0";
+		drive-strength = <10>;
+	};
+
+	spi0_pins_b: spi0@1 {
+		pins = "PC3";
+		function = "spi0";
+		drive-strength = <10>;
+		bias-pull-up;   /* only CS should be pulled up */
+	};
+
+	spi0_pins_c: spi0@2 {
+		pins = "PC2", "PC3", "PC4", "PC5","PC6", "PC7";
+		function = "gpio_in";
+		drive-strength = <10>;
+	};
+
+	spi1_pins_a: spi1@0 {
+		pins = "PD11", "PD12"; /*clk mosi miso hold wp*/
+		function = "spi1";
+		drive-strength = <10>;
+	};
+
+	spi1_pins_b: spi1@1 {
+		pins = "PD10";
+		function = "spi1";
+		drive-strength = <10>;
+		bias-pull-up;   // only CS should be pulled up
+	};
+
+	spi1_pins_c: spi1@2 {
+		pins = "PD11", "PD12","PD10";
+		allwinner,function = "gpio_in";
+		// allwinner,muxsel = <0>;
+		drive-strength = <10>;
+	};
+
+	pwm3_pin_a: pwm3@0 {
+		pins = "PB0";
+		function = "pwm3";
+		drive-strength = <10>;
+		bias-pull-up;
+	};
+
+	pwm3_pin_b: pwm3@1 {
+		pins = "PB0";
+		function = "gpio_in";
+		bias-pull-down;
+	};
+
+	pwm7_pin_a: pwm7@0 {
+		pins = "PD22";
+		function = "pwm7";
+		drive-strength = <10>;
+		bias-pull-up;
+	};
+
+	pwm7_pin_b: pwm7@1 {
+		pins = "PD22";
+		function = "gpio_in";
+	};
+
+	ledc_pins_a: ledc@0 {
+		pins = "PE5";
+		function = "ledc";
+		drive-strength = <10>;
+	};
+
+	ledc_pins_b: ledc@1 {
+		pins = "PE5";
+		function = "gpio_in";
+	};
+
+};
+
+&uart0 {
+	pinctrl-names = "default", "sleep";
+	pinctrl-0 = <&uart0_pins_a>;
+	pinctrl-1 = <&uart0_pins_b>;
+  status = "okay";
+};
+
+&uart1 {
+  status = "disabled";
+};
+
+&sdc2 {
+	non-removable;
+	bus-width = <4>;
+	mmc-ddr-1_8v;
+	mmc-hs200-1_8v;
+	no-sdio;
+	no-sd;
+	ctl-spec-caps = <0x308>;
+	cap-mmc-highspeed;
+	sunxi-power-save-mode;
+	sunxi-dis-signal-vol-sw;
+	mmc-bootpart-noacc;
+	max-frequency = <150000000>;
+	/*vmmc-supply = <&reg_dcdc1>;*/
+	/*emmc io vol 3.3v*/
+	/*vqmmc-supply = <&reg_aldo1>;*/
+	/*emmc io vol 1.8v*/
+	/*vqmmc-supply = <&reg_eldo1>;*/
+	status = "disabled";
+};
+
+&sdc0 {
+	bus-width = <4>;
+	cd-gpios = <&pio PF 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+	/*non-removable;*/
+	broken-cd;
+	/*cd-inverted*/
+	/*data3-detect;*/
+	/*card-pwr-gpios = <&pio PH 14 1 1 2 0xffffffff>;*/
+	/*cd-used-24M;*/
+	cap-sd-highspeed;
+	/*sd-uhs-sdr50;*/
+	/*sd-uhs-ddr50;*/
+	/*sd-uhs-sdr104;*/
+	no-sdio;
+	no-mmc;
+	sunxi-power-save-mode;
+	/*sunxi-dis-signal-vol-sw;*/
+	max-frequency = <150000000>;
+	ctl-spec-caps = <0x8>;
+	/*vmmc-supply = <&reg_dcdc1>;*/
+	/*vqmmc33sw-supply = <&reg_dcdc1>;*/
+	/*vdmmc33sw-supply = <&reg_dcdc1>;*/
+	/*vqmmc18sw-supply = <&reg_eldo1>;*/
+	/*vdmmc18sw-supply = <&reg_eldo1>;*/
+	status = "disabled";
+};
+
+&sdc1 {
+	bus-width = <4>;
+	no-mmc;
+	no-sd;
+	cap-sd-highspeed;
+	/*sd-uhs-sdr12*/
+	/*sd-uhs-sdr25;*/
+	/*sd-uhs-sdr50;*/
+	/*sd-uhs-ddr50;*/
+	/*sd-uhs-sdr104;*/
+	/*sunxi-power-save-mode;*/
+	/*sunxi-dis-signal-vol-sw;*/
+	cap-sdio-irq;
+	keep-power-in-suspend;
+	ignore-pm-notify;
+	max-frequency = <150000000>;
+	ctl-spec-caps = <0x8>;
+	status = "okay";
+};
+
+
+&twi0 {
+	clock-frequency = <400000>;
+	pinctrl-0 = <&twi0_pins_a>;
+	pinctrl-1 = <&twi0_pins_b>;
+	pinctrl-names = "default", "sleep";
+	twi_drv_used = <0>;
+	dmas = <&dma 43>, <&dma 43>;
+	dma-names = "tx", "rx";
+	status = "disabled";
+
+};
+
+&twi1 {
+	status = "disabled";
+};
+
+&twi2 {
+	status = "disabled";
+};
+
+&twi3 {
+	status = "disabled";
+};
+
+&spi0 {
+	clock-frequency = <100000000>;
+	pinctrl-0 = <&spi0_pins_a &spi0_pins_b>;
+	pinctrl-1 = <&spi0_pins_c>;
+	pinctrl-names = "default", "sleep";
+	/*spi-supply = <&reg_dcdc1>;*/
+	spi_slave_mode = <0>;
+	spi0_cs_number = <1>;
+  spi0_cs_bitmap = <1>;
+	status = "okay";
+
+	spi-nand@0 {
+		compatible = "spi-nand";
+		spi-max-frequency=<0x5F5E100>;
+		reg = <0x0>;
+		spi-rx-bus-width=<0x04>;
+		spi-tx-bus-width=<0x04>;
+		status = "okay";
+	};
+};
+
+&spi1 {
+	clock-frequency = <100000000>;
+	pinctrl-0 = <&spi1_pins_a &spi1_pins_b>;
+	pinctrl-1 = <&spi1_pins_c>;
+	pinctrl-names = "default", "sleep";
+	spi_slave_mode = <0>;
+	spi1_cs_number = <1>;
+  spi1_cs_bitmap = <1>;
+	status = "okay";
+
+	spi_board1@0 {
+		device_type = "spi_board1";
+		compatible = "rohm,dh2228fv";
+		spi-max-frequency = <0x5f5e100>;
+		reg = <0x0>;
+		spi-rx-bus-width = <0x1>;
+		spi-tx-bus-width = <0x1>;
+		status = "okay";
+	};
+};
+
+&ledc {
+	pinctrl-names = "default", "sleep";
+	pinctrl-0 = <&ledc_pins_a>;
+	pinctrl-1 = <&ledc_pins_b>;
+	led_count = <64>;
+	output_mode = "GRB";
+	reset_ns = <84000>;
+	t1h_ns = <840>;
+	t1l_ns = <420>;
+	t0h_ns = <252>;
+	t0l_ns = <1008>;
+	wait_time0_ns = <84>;
+	wait_time1_ns = <84>;
+	wait_data_time_ns = <326000>;
+	status	= "okay";
+};
+
+&s_cir0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&s_cir0_pins_a>;
+	status = "disabled";
+};
+
+&ir1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&ir1_pins_a>;
+	status = "disabled";
+};
+
+&csi0 {
+	status = "disabled";
+};
+
+&gmac0 {
+	status = "disabled";
+};
+
+/*
+this option is necessary if CONFIG_SUNXI_PM_DOMAINS enable
+&ve {
+	power-domains = <>;
+	status = "disabled";
+};
+*/
+
+&soc {
+	platform@45000004 {
+		reg = <0x0 0x45000004 0x0 0x0>;
+		eraseflag   = <1>;
+		next_work   = <3>;
+		debug_mode  = <8>;
+	};
+
+	target@45000008 {
+		reg = <0x0 0x45000008 0x0 0x0>;
+		boot_clock = <1008>;	/*CPU boot frequency, Unit: MHz*/
+		storage_type = <0xffffffff>; /*boot medium, 0-nand, 1-card0, 2-card2, -1(defualt)auto scan*/
+		burn_key = <0>;		/*1:support burn key; 0:not support burn key*/
+		dragonboard_test = <0>;	/*1:support card boot dragonboard; 0:not support card boot dragonboard*/
+	};
+
+	card0_boot_para@2 {
+		/*
+		 * Avoid dtc compiling warnings.
+		 * @TODO: Developer should modify this to the actual value
+		 */
+		reg = <0x0 0x2 0x0 0x0>;
+		device_type = "card0_boot_para";
+		card_ctrl = <0x0>;
+		card_high_speed = <0x1>;
+		card_line = <0x4>;
+		pinctrl-0 = <&sdc0_pins_a>;
+	};
+
+	card2_boot_para@3 {
+		/*
+		 * Avoid dtc compiling warnings.
+		 * @TODO: Developer should modify this to the actual value
+		 */
+		reg = <0x0 0x3 0x0 0x0>;
+		device_type = "card2_boot_para";
+		card_ctrl = <0x2>;
+		card_high_speed = <0x1>;
+		card_line = <0x4>;
+		pinctrl-0 = <&sdc2_pins_a>;
+		/*pinctrl-0 = <&sdc0_pins_a>;*/
+		/*sdc_ex_dly_used = <0x2>;*/
+		sdc_io_1v8 = <0x1>;
+		/*sdc_type = "tm4";*/
+		sdc_tm4_hs200_max_freq = <150>;
+		sdc_tm4_hs400_max_freq = <100>;
+		sdc_ex_dly_used = <2>;
+		/*sdc_tm4_win_th = <8>;*/
+		/*sdc_dis_host_caps = <0x180>;*/
+	};
+
+	rfkill: rfkill@0 {
+		compatible    = "allwinner,sunxi-rfkill";
+		chip_en;
+		power_en;
+		status        = "okay";
+
+		wlan: wlan@0 {
+			compatible    = "allwinner,sunxi-wlan";
+			clock-names = "32k-fanout1";
+			clocks = <&ccu CLK_FANOUT1_OUT>;
+			wlan_busnum    = <0x1>;
+			wlan_regon    = <&pio PG 6 GPIO_ACTIVE_HIGH>;
+			wlan_hostwake  = <&pio PG 7 GPIO_ACTIVE_HIGH>;
+			/*wlan_power    = "VCC-3V3";*/
+			/*wlan_power_vol = <3300000>;*/
+			/*interrupt-parent = <&pio>;
+			interrupts = < PG 7 IRQ_TYPE_LEVEL_HIGH>;*/
+			wakeup-source;
+			status        = "okay";
+		};
+
+		bt: bt@0 {
+			compatible    = "allwinner,sunxi-bt";
+			pinctrl-0 = <&wlan_pins_a>;
+			pinctrl-names = "default";
+			clock-names = "32k-fanout1";
+			clocks = <&ccu CLK_FANOUT1_OUT>;
+			/*bt_power_num = <0x01>;*/
+			/*bt_power      = "axp803-dldo1";*/
+			/*bt_io_regulator = "axp803-dldo1";*/
+			/*bt_io_vol = <3300000>;*/
+			/*bt_power_vol = <330000>;*/
+			bt_rst_n      = <&pio PD 14 GPIO_ACTIVE_LOW>;
+			status        = "disabled";
+		};
+	};
+
+	btlpm: btlpm@0 {
+		compatible  = "allwinner,sunxi-btlpm";
+		uart_index  = <0x1>;
+		bt_wake     = <&pio PD 13 GPIO_ACTIVE_HIGH>;
+		bt_hostwake = <&pio PD 12 GPIO_ACTIVE_HIGH>;
+		status      = "disabled";
+	};
+	ddr_mgt:addr_mgt {
+		compatible     = "allwinner,sunxi-addr_mgt";
+		type_addr_wifi = <0x0>;
+		type_addr_eth  = <0x0>;
+		status         = "okay";
+	};
+};
+
+&codec {
+	/* avcc-external; */
+	tx-hub-en;
+	rx-sync-en;
+
+	dac-vol		= <63>;		/* default value:63 range:0->63 */
+	dacl-vol	= <160>;	/* default value:160 range:0->255 */
+	dacr-vol	= <160>;	/* default value:160 range:0->255 */
+	adc1-vol	= <160>;	/* default value:160 range:0->255 */
+	adc2-vol	= <160>;	/* default value:160 range:0->255 */
+	adc3-vol	= <160>;	/* default value:160 range:0->255 */
+	lineout-vol	= <26>;		/* default value:31 range:0->31 */
+	adc1-gain	= <31>;		/* default value:31 range:0->31 */
+	adc2-gain	= <31>;		/* default value:31 range:0->31 */
+	adc3-gain	= <31>;		/* default value:31 range:0->31 */
+	hpout-gain	= <3>;		/* default value:7 range:0->7 */
+	fminl-gain	= <0>;		/* default value:0 range:0->1 */
+	fminr-gain	= <0>;		/* default value:0 range:0->1 */
+	lineinl-gain	= <0>;		/* default value:0 range:0->1 */
+	lineinr-gain	= <0>;		/* default value:0 range:0->1 */
+
+	/* pa-pin-max	= <1>; */
+	/* pa-pin-0	= <&pio PB 7 GPIO_ACTIVE_HIGH>; */
+	/* pa-pin-level-0	= <1>; */
+	/* pa-pin-msleep-0	= <120>; */
+
+	status = "okay";
+};
+
+&codec_plat {
+	status = "okay";
+};
+
+&codec_mach {
+	soundcard-mach,jack-support = <1>;
+	status = "okay";
+	soundcard-mach,cpu {
+		sound-dai = <&codec_plat>;
+	};
+	soundcard-mach,codec {
+		sound-dai = <&codec>;
+    };
+};
+
+&dmic_plat {
+	status		= "disabled";
+};
+
+&dmic_mach {
+	status		= "disabled";
+};
+
+&owa_plat {
+	status		= "disabled";
+};
+
+&owa_mach {
+	status		= "disabled";
+};
+
+/* end Audio Driver modules */
+
+/*
+ *usb_port_type: usb mode. 0-device, 1-host, 2-otg.
+ *usb_detect_type: usb hotplug detect mode. 0-none, 1-vbus/id detect, 2-id/dpdm detect.
+ *usb_detect_mode: 0-thread scan, 1-id gpio interrupt.
+ *usb_id_gpio: gpio for id detect.
+ *usb_det_vbus_gpio: gpio for id detect. gpio or "axp_ctrl";
+ *usb_wakeup_suspend：0-SUPER_STANDBY, 1-USB_STANDBY.
+ */
+&usbc0 {
+	device_type = "usbc0";
+	usb_port_type = <2>;
+	usb_detect_type = <1>;
+	usb_detect_mode = <1>;
+	usb_id_gpio = <&pio PB 11 GPIO_ACTIVE_HIGH>;
+	enable-active-high;
+	usb_det_vbus_gpio = <&pio PB 10 GPIO_ACTIVE_HIGH>;
+	usb_wakeup_suspend = <0>;
+	usb_serial_unique = <0>;
+	usb_serial_number = "20080411";
+	rndis_wceis = <1>;
+	status = "okay";
+};
+
+&ehci0 {
+	drvvbus-supply = <&reg_usb0_vbus>;
+};
+
+&pwm3 {
+	status = "disabled";
+};
+
+&pwm7 {
+	pinctrl-names = "active", "sleep";
+	pinctrl-0 = <&pwm7_pin_a>;
+	pinctrl-1 = <&pwm7_pin_b>;
+	status = "okay";
+};
+
+&gpadc {
+	channel_num = <1>;
+	channel_select = <0x1>;
+	channel_data_select = <0>;
+	status = "okay";
+};
+
+&rtp {
+	status = "disabled";
+};
+
+&cpu_thermal_zone {
+	cpu_trips: trips {
+		cpu_crit: cpu_crit@0 {
+			temperature = <115000>;
+			type = "critical";
+			hysteresis = <0>;
+		};
+	};
+};
+
+
+/*
+&lcd0 {
+	status = "disabled";
+};
+*/
+
+&ve {
+	status = "disabled";
+};
+
+&tv0 {
+	status = "disabled";
+};
+
+&tvd {
+	status = "disabled";
+};
+
+&tvd0 {
+	status = "disabled";
+};

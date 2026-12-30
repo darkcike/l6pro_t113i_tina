@@ -1,0 +1,182 @@
+#!/bin/sh
+
+# 记录日志
+log_message() {
+  echo "$(date): $1" >>/var/log/usb_upgrade.log
+}
+
+# 获取设备名
+DEV=/dev/${MDEV}
+MOUNT_POINT="/mnt/exUDISK"
+UPGRADE_FILE="app_upgrade.zip"
+SYS_UPGRAGE_FILE="sys_upgrade.zip"
+SYS_UNZIP_DIR="/tmp/sys"
+KERNEL_UBI_DEV="/dev/ubi0_4"
+ROOTFS_MTD_DEV="/dev/mtd9"
+APP_DIR="/mnt/app"
+APP_STOPPED=/tmp/app_daemon.stopped
+APP_DAEMON_CTRL="/tmp/app_daemon.ctrl"
+B="brightness"
+BR=128
+SYSUPDATE=0
+LED1="/sys/class/leds/sunxi_led28"
+LED2="/sys/class/leds/sunxi_led36"
+LED3="/sys/class/leds/sunxi_led27"
+LED4="/sys/class/leds/sunxi_led35"
+LED5="/sys/class/leds/sunxi_led26"
+LED6="/sys/class/leds/sunxi_led34"
+
+app_command() {
+  [ -p "$APP_DAEMON_CTRL" ] &&
+    timeout 2 sh -c 'echo "$1" >"$2"' sh "$1" "$APP_DAEMON_CTRL"
+}
+
+update_app() {
+  # 3.1 检查升级文件是否存在
+  [ ! -f "$MOUNT_POINT/$UPGRADE_FILE" ] && {
+    log_message "未发现app升级文件 $UPGRADE_FILE"
+    echo $BR >$LED3"r"/$B
+    return
+  }
+
+  log_message "发现app升级文件 $UPGRADE_FILE"
+  # 每次使用新的目录，避免损坏的包复用上次残留的 user_app。
+  stage=$(mktemp -d /mnt/.app-update.XXXXXX) || return 1
+  if ! unzip -o "$MOUNT_POINT/$UPGRADE_FILE" -d "$stage/new" ||
+     [ ! -f "$stage/new/user_app" ] || [ -L "$stage/new/user_app" ] ||
+     ! chmod +x "$stage/new/user_app"; then
+    log_message "App 升级包解压或校验失败"
+    echo $BR >$LED3"r"/$B
+    rm -rf "$stage"
+    return 1
+  fi
+  echo $BR >$LED3"g"/$B
+
+  # FIFO 写入成功仅代表命令已送达。等守护进程回收旧 PID 再换目录。
+  rm -f "$APP_STOPPED"
+  if ! app_command stop; then
+    log_message "无法发送 App 停止命令"
+    rm -rf "$stage"
+    return 1
+  fi
+  tries=0
+  while [ ! -f "$APP_STOPPED" ] && [ "$tries" -lt 60 ]; do
+    sleep 0.1
+    tries=$((tries + 1))
+  done
+  if [ ! -f "$APP_STOPPED" ] || ! mv "$APP_DIR" "$stage/old"; then
+    log_message "App 未确认停止或旧目录移动失败，取消升级"
+    echo $BR >$LED4"r"/$B
+    rm -rf "$stage"
+    return 1
+  fi
+  if ! mv "$stage/new" "$APP_DIR"; then
+    log_message "App 目录替换失败，恢复旧版本"
+    echo $BR >$LED4"r"/$B
+    mv "$stage/old" "$APP_DIR" && rm -rf "$stage"
+    return 1
+  fi
+  rm -rf "$stage"
+  echo $BR >$LED4"g"/$B
+  sync
+  sleep 1
+  log_message "APP升级完成"
+}
+
+update_sys() {
+  # 5. 检查是否存在系统升级包
+  [ ! -f "$MOUNT_POINT/$SYS_UPGRAGE_FILE" ] && {
+    log_message "未发现系统升级文件 $SYS_UPGRAGE_FILE"
+    return
+  }
+
+  unzip -o "$MOUNT_POINT/$SYS_UPGRAGE_FILE" -d $SYS_UNZIP_DIR
+  [ $? -ne 0 ] && {
+    log_message "解压系统升级文件 $SYS_UPGRAGE_FILE 失败"
+    echo $BR >$LED5"r"/$B
+    return
+  }
+
+  if [ -f "$SYS_UNZIP_DIR/boot.img" ]; then
+    log_message "开始升级内核"
+    ubiupdatevol $KERNEL_UBI_DEV $SYS_UNZIP_DIR/boot.img
+    if [ $? -ne 0 ]; then
+      log_message "升级内核失败"
+      echo $BR >$LED5"r"/$B
+    else
+      SYSUPDATE=1
+      log_message "升级内核成功"
+      echo $BR >$LED5"g"/$B
+    fi
+    #
+  fi
+
+  if [ -f "$SYS_UNZIP_DIR/rootfs.img" ]; then
+    log_message "开始升级根文件系统"
+    flash_eraseall $ROOTFS_MTD_DEV
+    flashcp "$SYS_UNZIP_DIR/rootfs.img" $ROOTFS_MTD_DEV
+    if [ $? -ne 0 ]; then
+      log_message "升级根文件系统失败"
+      echo $BR >$LED6"r"/$B
+    else
+      SYSUPDATE=1
+      log_message "升级根文件系统成功"
+      echo $BR >$LED6"g"/$B
+    fi
+  fi
+
+  [ $SYSUPDATE -eq 1 ] && {
+    sync
+    sleep 1
+    reboot
+  }
+}
+
+add_usb() {
+  # 关闭所有LED灯
+  cat /sys/class/led/light
+
+  # 1. 确保挂载点存在
+  echo $BR >$LED1"g"/$B
+  mkdir -p $MOUNT_POINT
+  mkdir -p $APP_DIR
+
+  # 2 检查挂载是否成功
+  mount -o ro $DEV $MOUNT_POINT
+  [ $? -ne 0 ] && {
+    log_message "无法挂载 $DEV 到 $MOUNT_POINT"
+    echo $BR >$LED2"r"/$B
+    exit 0
+  }
+
+  echo $BR >$LED2"g"/$B
+
+  update_app
+  update_sys
+
+  [ $SYSUPDATE -eq 0 ] && {
+    app_command start || log_message "无法发送 App 启动命令"
+  }
+}
+
+remove_usb() {
+  # 卸载USB设备
+  umount $MOUNT_POINT
+  [ $? -ne 0 ] && {
+    log_message "无法卸载 $MOUNT_POINT"
+    echo $BR >$LED2"r"/$B
+    exit 0
+  }
+}
+
+case "$ACTION" in
+add)
+  add_usb
+  ;;
+remove)
+  remove_usb
+  ;;
+*)
+  log_message "未知操作: $ACTION"
+  ;;
+esac

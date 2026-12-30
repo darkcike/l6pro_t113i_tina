@@ -1,0 +1,99 @@
+--- a/u-boot-2018/disk/part_efi.c
++++ b/u-boot-2018/disk/part_efi.c
+@@ -669,14 +669,14 @@
+ 	return ret;
+ }
+ 
+-static void gpt_convert_efi_name_to_char(char *s, efi_char16_t *es, int n)
++static void gpt_convert_efi_name_to_char(char *s, const void *es, int n)
+ {
+-	char *ess = (char *)es;
++	const char *ess = es;
+ 	int i, j;
+ 
+ 	memset(s, '\0', n);
+ 
+-	for (i = 0, j = 0; j < n; i += 2, j++) {
++	for (i = 0, j = 0; j < n - 1; i += 2, j++) {
+ 		s[j] = ess[i];
+ 		if (!ess[i])
+ 			return;
+--- a/u-boot-2018/lib/uuid.c
++++ b/u-boot-2018/lib/uuid.c
+@@ -235,14 +235,15 @@
+ void gen_rand_uuid(unsigned char *uuid_bin)
+ {
+ 	struct uuid uuid;
+-	unsigned int *ptr = (unsigned int *)&uuid;
++	unsigned int words[sizeof(uuid) / sizeof(unsigned int)];
+ 	int i;
+ 
+ 	srand(get_ticks() + rand());
+ 
+ 	/* Set all fields randomly */
+-	for (i = 0; i < sizeof(struct uuid) / sizeof(*ptr); i++)
+-		*(ptr + i) = cpu_to_be32(rand());
++	for (i = 0; i < ARRAY_SIZE(words); i++)
++		words[i] = cpu_to_be32(rand());
++	memcpy(&uuid, words, sizeof(uuid));
+ 
+ 	clrsetbits_be16(&uuid.time_hi_and_version,
+ 			UUID_VERSION_MASK,
+--- a/u-boot-2018/include/linux/log2.h
++++ b/u-boot-2018/include/linux/log2.h
+@@ -20,7 +20,7 @@
+  * deal with unrepresentable constant logarithms
+  */
+ #ifdef CONFIG_ARM
+-extern __attribute__((const, noreturn))
++extern __attribute__((noreturn))
+ #endif
+ 
+ int ____ilog2_NaN(void);
+--- a/u-boot-2018/Makefile
++++ b/u-boot-2018/Makefile
+@@ -282,12 +282,6 @@
+ $(shell tar --strip-components=1 -xf ../tools/toolchain/$(RISCV_PATH).tar.xz -C ../tools/toolchain/$(RISCV_PATH) || exit 1)
+ endif
+ endif
+-arm_toolchain_check=$(shell if [ ! -d ../tools/toolchain/gcc-linaro-7.2.1-2017.11-x86_64_arm-linux-gnueabi ]; then echo yes; else echo no; fi;)
+-ifeq (x$(arm_toolchain_check), xyes)
+-$(info Prepare arm toolchain ...);
+-$(shell mkdir -p ../tools/toolchain/gcc-linaro-7.2.1-2017.11-x86_64_arm-linux-gnueabi || exit 1)
+-$(shell tar --strip-components=1 -xf ../tools/toolchain/gcc-linaro-7.2.1-2017.11-x86_64_arm-linux-gnueabi.tar.xz -C ../tools/toolchain/gcc-linaro-7.2.1-2017.11-x86_64_arm-linux-gnueabi || exit 1)
+-endif
+ 
+ 
+ ifeq (x$(CONFIG_RISCV), xy)
+@@ -1621,7 +1615,7 @@
+ 	echo \#define LD_VERSION_STRING \"$$(LC_ALL=C $(LD) --version | head -n 1)\"; )
+ endef
+ 
+-DIRTY:=$(shell echo `git describe --dirty|grep -o dirty$$`)
++DIRTY:=
+ DEF_DOT_CONFIG_HASH=$(shell echo `cat .tmp_config_from_defconfig.o.md5sum`)
+ CUR_DOT_CONFIG_HASH=$(shell echo `md5sum .config| awk '{printf $$1}'`)
+ CONFIG_DIRTY:=$(shell if [ $(DEF_DOT_CONFIG_HASH) = $(CUR_DOT_CONFIG_HASH) ]; \
+@@ -1629,7 +1623,6 @@
+ 	else echo "-config-dirty"; \
+ 	fi)
+ ifeq ($(DIRTY)$(CONFIG_DIRTY),)
+-	export SOURCE_DATE_EPOCH=$(shell echo `git log -1 --pretty=%ct`)
+ endif
+ 
+ 
+--- a/spl-pub/Makefile
++++ b/spl-pub/Makefile
+@@ -97,12 +97,6 @@
+ #arm
+ TOOLCHAIN_PATH:=gcc-linaro-7.2.1-2017.11-x86_64_arm-linux-gnueabi
+ endif
+-toolchain_check=$(shell if [ ! -d ../tools/toolchain/$(TOOLCHAIN_PATH) ]; then echo yes; else echo no; fi;)
+-ifeq (x$(toolchain_check), xyes)
+-$(info Prepare riscv toolchain ...);
+-$(shell mkdir -p ../tools/toolchain/$(TOOLCHAIN_PATH) || exit 1)
+-$(shell tar --strip-components=1 -xf ../tools/toolchain/$(TOOLCHAIN_PATH).tar.xz -C ../tools/toolchain/$(TOOLCHAIN_PATH) || exit 1)
+-endif
+ 
+ CPU ?= armv7
+ export Q SOC TOPDIR SRCTREE CMD_ECHO_SILENT MODULE PLATFORM DRAM_TYPE_NAME CPU CP_BOARD

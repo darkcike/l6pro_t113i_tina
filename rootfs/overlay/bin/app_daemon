@@ -1,0 +1,77 @@
+#!/bin/sh
+
+LOG_FILE=/tmp/user_app.log
+APP_FULL_PATH=/mnt/app/user_app
+CONTROL_FILE=/tmp/app_daemon.ctrl
+STOPPED=/tmp/app_daemon.stopped
+APP_PID=
+
+log() {
+  echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >>"$LOG_FILE"
+}
+
+running() {
+  [ -n "$APP_PID" ] && kill -0 "$APP_PID" 2>/dev/null
+}
+
+start_app() {
+  running && return 0
+  rm -f "$STOPPED"
+  if [ ! -f "$APP_FULL_PATH" ]; then
+    log "user_app 文件不存在: $APP_FULL_PATH"
+    return
+  fi
+  [ -x "$APP_FULL_PATH" ] || chmod +x "$APP_FULL_PATH" || return 1
+  nice -n -20 "$APP_FULL_PATH" 3>&- >/dev/null 2>&1 &
+  APP_PID=$!
+  log "user_app 已启动, PID: $APP_PID"
+}
+
+stop_app() {
+  if [ -n "$APP_PID" ]; then
+    kill "$APP_PID" 2>/dev/null
+    tries=0
+    while running && [ "$tries" -lt 30 ]; do
+      sleep 0.1
+      tries=$((tries + 1))
+    done
+    if running; then
+      log "user_app 超时未退出，强制停止 PID: $APP_PID"
+      kill -9 "$APP_PID" 2>/dev/null
+    fi
+    wait "$APP_PID" 2>/dev/null
+    log "user_app 已停止, PID: $APP_PID"
+    APP_PID=
+  fi
+  : >"$STOPPED"
+}
+
+rm -f "$CONTROL_FILE" "$STOPPED"
+mkfifo "$CONTROL_FILE" || exit 1
+# 常开读写端，避免连续写入的命令在关闭、重开 FIFO 之间丢失。
+exec 3<>"$CONTROL_FILE"
+trap 'exit 0' TERM INT
+trap 'stop_app; rm -f "$CONTROL_FILE" "$STOPPED"' EXIT
+echo 128 >/sys/class/leds/sunxi_led7g/brightness
+start_app
+
+# 串行处理退出和命令，避免 CHLD 在 stop_app 清空 PID 前重新拉起进程。
+while true; do
+  # ash 的超时覆盖整次 read。先读一个字节，临近超时时到达的命令
+  # 也能用新的时间窗口读完，避免丢掉首字母。
+  if IFS= read -r -n 1 -t 1 first <&3; then
+    [ -n "$first" ] || continue
+    IFS= read -r -t 1 rest <&3 || continue
+    line=$first$rest
+    case "$line" in
+      start) start_app ;;
+      stop) stop_app ;;
+      *) log "未知命令: $line" ;;
+    esac
+  elif [ -n "$APP_PID" ] && ! running; then
+    wait "$APP_PID" 2>/dev/null
+    log "user_app 已退出, PID: $APP_PID, 状态: $?"
+    APP_PID=
+    start_app
+  fi
+done

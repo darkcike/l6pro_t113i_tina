@@ -1,0 +1,14 @@
+--- a/drivers/leds/leds-sunxi.c
++++ b/drivers/leds/leds-sunxi.c
+@@ -1192,7 +1192,10 @@
+   }
+ 
+   old_data = led->data[pcdev_group->led_num];
+-  if (((old_data >> shift) & 0xFF) == value) return 0;
++  if (((old_data >> shift) & 0xFF) == value) {
++    mutex_unlock(&led->mutex_lock);
++    return 0;
++  }
+ 
+   if (pinfo->type != LED_TYPE_R) r = pcdev_group->r.cdev.brightness;
+   if (pinfo->type != LED_TYPE_G) g = pcdev_group->g.cdev.brightness;

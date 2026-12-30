@@ -1,0 +1,15 @@
+# Sourced by udhcpc after the address, routes and resolv.conf are updated.
+# Starting earlier makes BusyBox ntpd back off DNS retries for up to 252 s.
+(
+    umask 077
+    pidfile=/var/run/ntpd-wlan0.pid
+    case "$interface:$1" in
+        wlan0:bound|wlan0:renew)
+            start-stop-daemon -S -q -o -b -m -p "$pidfile" -n ntpd -a /usr/sbin/ntpd -- \
+                -n -p ntp1.aliyun.com -p ntp2.aliyun.com -p time.windows.com
+            ;;
+        wlan0:deconfig)
+            start-stop-daemon -K -q -o -p "$pidfile" -n ntpd && rm -f "$pidfile"
+            ;;
+    esac
+)

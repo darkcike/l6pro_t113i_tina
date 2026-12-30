@@ -1,0 +1,98 @@
+;sunxi platform application
+;---------------------------------------------------------------------------------------------------------
+; 说明： 脚本中的字符串区分大小写，用户可以修改"="后面的数值，但是不要修改前面的字符串
+; 描述gpio的形式：Port:端口+组内序号<功能分配><内部电阻状态><驱动能力><输出电平状态>
+;---------------------------------------------------------------------------------------------------------
+
+;---------------------------------------------------------------------------------
+; version:版本1.00
+; machine:板级文件名
+;---------------------------------------------------------------------------------
+[product]
+version = "100"
+machine = "evb1"
+
+;----------------------------------------------------------------------------------
+;debug_mode     = 0-close printf, > 0-open printf
+;----------------------------------------------------------------------------------
+[platform]
+eraseflag   = 1
+debug_mode  = 8
+;----------------------------------------------------------------------------------
+;   system configuration
+;   ?
+;dcdc1_vol							---set dcdc1 voltage,mV,1600-3400,100mV/step
+;dcdc2_vol							---set dcdc2 voltage,mV,600-1540,20mV/step
+;dcdc3_vol							---set dcdc3 voltage,mV,600-1860,20mV/step
+;dcdc4_vol							---set dcdc4 voltage,mV,600-1540,20mV/step
+;dcdc5_vol							---set dcdc5 voltage,mV,1000-2550,50mV/step
+;aldo2_vol							---set aldo2 voltage,mV,700-3300,100mV/step
+;aldo3_vol							---set aldo3 voltage,mV,700-3300,100mV/step
+;----------------------------------------------------------------------------------
+;storage_type   = boot medium, 0-nand, 1-sd, 2-emmc, 3-nor, 4-emmc3, 5-spinand -1(defualt)auto scan
+;----------------------------------------------------------------------------------
+[target]
+boot_clock	= 1200
+storage_type    = 5
+nand_use_ubi	= 1
+
+;*****************************************************************************
+;
+;dram select configuration
+;
+;select_mode	:	dram模式选择,	0:不进行自动识别
+;					1:gpio识别模式(dram_para, dram_para1-15, 共16组有效)
+;					2:gpadc识别模式(dram_para, dram_para1-7, 共8组有效)
+;					3:1个IO+gpadc识别模式(dram_para, dram_para1-15, 共16组有效)。其中IO配置优先级按select_gpio0>select_gpio1>select_gpio2>select_gpio3
+;gpadc_channel	:	选择gpadc通道	有效值(0-3)
+;select_gpio1-4	:	选择gpio pin
+;*****************************************************************************
+
+[dram_select_para]
+select_mode	= 0
+gpadc_channel	= 0
+select_gpio0	= port:PB7<0><1><default><default>
+select_gpio1	= port:PB4<0><1><default><default>
+select_gpio2	= port:PH1<0><1><default><default>
+select_gpio3	= port:PH0<0><1><default><default>
+
+;*****************************************************************************
+;sdram configuration
+;
+;*****************************************************************************
+[dram_para]
+dram_clk            = 792
+dram_type           = 3
+dram_zq             = 0x7b7bfb
+dram_odt_en         = 0x01
+dram_para1          = 0x000010d2
+dram_para2          = 0x0000
+dram_mr0            = 0x1c70
+dram_mr1            = 0x042
+dram_mr2            = 0x18
+dram_mr3            = 0x0
+dram_tpr0           = 0x004A2195
+dram_tpr1           = 0x02423190
+dram_tpr2           = 0x0008B061
+dram_tpr3           = 0xB4787896
+dram_tpr4           = 0x0
+dram_tpr5           = 0x48484848
+dram_tpr6           = 0x00000048
+dram_tpr7           = 0x1620121e
+dram_tpr8           = 0x0
+dram_tpr9           = 0x0
+dram_tpr10          = 0x0
+dram_tpr11          = 0x00770000
+dram_tpr12          = 0x00000002
+dram_tpr13          = 0x34050100
+
+;----------------------------------------------------------------------------------
+;uart configuration
+;uart_debug_port  |Boot串口控制器编号        |
+;uart_debug_tx       |Boot串口发送的GPIO配置|
+;uart_debug_rx  |Boot串口接收的GPIO配置     |
+;----------------------------------------------------------------------------------
+[uart_para]
+uart_debug_port = 0
+uart_debug_tx   = port:PG17<7><1><default><default>
+uart_debug_rx   = port:PG18<7><1><default><default>

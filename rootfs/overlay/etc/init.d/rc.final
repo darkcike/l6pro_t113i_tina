@@ -1,0 +1,24 @@
+#!/bin/sh
+
+/bin/app_daemon &
+echo "------run rc.final file-----"
+evtest --query /dev/input/event1 EV_KEY 1
+mkdir -p /tmp/run
+mkdir -p /var/log
+
+(
+  sleep 1.2
+  ifconfig lo up
+  [ -x /sbin/mdev ] && [ -f /proc/sys/kernel/hotplug ] && {
+    echo /sbin/mdev >/proc/sys/kernel/hotplug
+    /sbin/mdev -s
+  }
+  # adbd -D 常驻前台，不能阻塞无线和调频初始化。
+  /etc/init.d/adbd start &
+  # 校时由 /etc/udhcpc.user 在 wlan0 获取租约后启动。
+  sleep 5
+  # 插入这个模块后, 会让降低系统待机电流, 怀疑是停止了mmc的时钟
+  modprobe sunxi_rfkill
+  sleep 5
+  echo ondemand >/sys/devices/system/cpu/cpufreq/policy0/scaling_governor
+) &

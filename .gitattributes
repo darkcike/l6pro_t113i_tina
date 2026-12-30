@@ -1,0 +1,6 @@
+* text=auto eol=lf
+/flash_tools/** -text
+/docs/刷机方案/** -text
+*.tar.gz -text
+*.tar.xz -text
+/rootfs/src/** -text

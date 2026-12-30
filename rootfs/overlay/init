@@ -1,0 +1,55 @@
+#!/bin/sh
+
+################################## functions ##################################
+
+mkfs_ubifs() {
+	mkfs.ubifs -x lzo -y "$1"
+}
+
+mount_overlay() {
+
+	local mount_partition_dir="/mnt/UDISK"
+
+	/bin/mount -t ubifs /dev/by-name/$1 ${mount_partition_dir} || {
+		/bin/echo "Mount Failed: formating /dev/by-name/$1 to ubifs ..."
+		mkfs_ubifs "/dev/by-name/$1" || return 1
+		/bin/mount -t ubifs /dev/by-name/$1 ${mount_partition_dir}
+	}
+
+	mkdir -p /mnt/UDISK/overlay
+	local mount_overlay_dir="/mnt/UDISK/overlay"
+
+	mkdir -p ${mount_overlay_dir}/upper ${mount_overlay_dir}/workdir
+	mount -n -t overlay overlayfs:${mount_overlay_dir} -o rw,noatime,lowerdir=/,upperdir=${mount_overlay_dir}/upper,workdir=${mount_overlay_dir}/workdir /mnt
+
+	mount -n /proc -o noatime,move /mnt/proc
+	pivot_root /mnt /mnt/rom
+	mount -n /rom/dev -o noatime,move /dev
+	mount -n /rom/tmp -o noatime,move /tmp
+	mount -n /rom/sys -o noatime,move /sys
+	mount -n /rom$mount_partition_dir -o noatime,move $mount_partition_dir
+	rm -rf /overlay
+}
+
+set_parts_by_name() {
+	local parts=mbr@ubi0_0:boot-resource@ubi0_1:env@ubi0_2:env-redund@ubi0_3:boot@ubi0_4:rootfs@ubi0_5:UDISK@ubi0_6:
+	/bin/mkdir -p /dev/by-name
+	for part in $(/bin/echo ${parts} | /bin/sed 's/:/ /g'); do
+		/bin/ln -fs "/dev/${part#*@}" "/dev/by-name/${part%@*}"
+	done
+}
+
+#----------------------------------------------------------------
+/bin/mount -t proc /proc /proc
+/bin/mount -t tmpfs tmpfs /tmp
+/bin/mount -t sysfs sys /sys
+mkdir -p /var/lock
+
+#adbd need /dev/pts
+mkdir -p /dev/pts
+/bin/mount -t devpts none /dev/pts
+set_parts_by_name
+
+mount_overlay UDISK #choose rootfs_data or UDISK
+
+exec /sbin/init
